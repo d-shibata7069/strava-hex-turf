@@ -2,7 +2,7 @@ name: Supabase Keepalive
 
 on:
   schedule:
-    - cron: "17 21 * * *"
+    - cron: "17 5,13,21 * * *"
   workflow_dispatch:
 
 permissions:
@@ -11,12 +11,23 @@ permissions:
 jobs:
   ping:
     runs-on: ubuntu-latest
+    timeout-minutes: 3
     steps:
-      - name: Ping Supabase Auth health
+      - name: Check Supabase Auth and database connectivity
         env:
           SUPABASE_URL: https://jujuebcidvyjmpffviiu.supabase.co
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
-          code=$(curl -s -o /dev/null -w "%{http_code}" "$SUPABASE_URL/auth/v1/health" -H "apikey: $SUPABASE_ANON_KEY")
-          echo "Supabase auth health: HTTP $code"
-          test "$code" = "200"
+          : "${SUPABASE_ANON_KEY:?SUPABASE_ANON_KEY is missing}"
+          check_endpoint() {
+            local code
+            code=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+              --connect-timeout 5 --max-time 15 --retry 3 --retry-all-errors \
+              --header "apikey: $SUPABASE_ANON_KEY" "$SUPABASE_URL/$2") || return $?
+            echo "Supabase $1: HTTP $code"
+            test "$code" = "200"
+          }
+
+          check_endpoint Auth 'auth/v1/health'
+          # Exercise PostgREST under the anon role without returning any tile data.
+          check_endpoint Database 'rest/v1/tiles?select=h3_index&limit=0'
