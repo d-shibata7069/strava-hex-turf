@@ -1,6 +1,9 @@
 name: Supabase Keepalive
 
 on:
+  push:
+    branches: [fix/restore-actions-checks]
+    paths: [.github/workflows/supabase-keepalive.yml]
   schedule:
     - cron: "17 5,13,21 * * *"
   workflow_dispatch:
@@ -21,13 +24,20 @@ jobs:
           : "${SUPABASE_ANON_KEY:?SUPABASE_ANON_KEY is missing}"
           check_endpoint() {
             local code
-            code=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+            code=$(curl --silent --show-error --output "$3" --write-out '%{http_code}' \
               --connect-timeout 5 --max-time 15 --retry 3 --retry-all-errors \
               --header "apikey: $SUPABASE_ANON_KEY" "$SUPABASE_URL/$2") || return $?
             echo "Supabase $1: HTTP $code"
             test "$code" = "200"
           }
 
-          check_endpoint Auth 'auth/v1/health'
-          # Exercise PostgREST under the anon role without returning any user data.
-          check_endpoint Database 'rest/v1/users?select=id&limit=0'
+          check_endpoint Auth 'auth/v1/health' /dev/null
+          # Read one public PostGIS reference row without touching application data.
+          result=$(mktemp)
+          trap 'rm -f "$result"' EXIT
+          check_endpoint Database 'rest/v1/spatial_ref_sys?select=srid&srid=eq.4326&limit=1' "$result"
+          if ! jq -es '. == [[{"srid":4326}]]' "$result" >/dev/null; then
+            echo "::error::Expected one PostGIS reference row with SRID 4326"
+            exit 1
+          fi
+          echo "Verified one PostGIS reference row (SRID 4326)"
