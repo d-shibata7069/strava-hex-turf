@@ -29,5 +29,5 @@ jobs:
           }
 
           check_endpoint Auth 'auth/v1/health'
-          # Exercise PostgREST under the anon role without returning any tile data.
-          check_endpoint Database 'rest/v1/tiles?select=h3_index&limit=0'
+          # Exercise PostgREST under the anon role without returning any user data.
+          check_endpoint Database 'rest/v1/users?select=id&limit=0'
