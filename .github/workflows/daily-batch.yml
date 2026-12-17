@@ -10,8 +10,8 @@ on:
 
 permissions:
   contents: read
-  
-  jobs:
+
+jobs:
   daily-batch:
     runs-on: ubuntu-latest
     steps:

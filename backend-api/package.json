@@ -17,6 +17,7 @@
   },
   "devDependencies": {
     "@types/mapbox__polyline": "^1.0.5",
+    "@types/node": "^20.19.35",
     "typescript": "^5.0.0",
     "vitest": "^4.1.2"
   }
