@@ -1,9 +1,6 @@
 name: Supabase Keepalive
 
 on:
-  push:
-    branches: [fix/restore-actions-checks]
-    paths: [.github/workflows/supabase-keepalive.yml]
   schedule:
     - cron: "17 5,13,21 * * *"
   workflow_dispatch:
